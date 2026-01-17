@@ -1,6 +1,7 @@
 package nn
 
 import (
+	"errors"
 	"fmt"
 	"math/rand"
 
@@ -9,6 +10,7 @@ import (
 
 type NNSchema []uint16
 type InitMethod int
+type InferenceMethod int
 
 const (
 	ZERO InitMethod = iota
@@ -16,13 +18,20 @@ const (
 	XAVIER
 )
 
+const (
+	SILENT InferenceMethod = iota
+	VERBOSE
+)
+
 type NN struct {
-	schema  NNSchema
-	weights []nnmath.Matrix[float64]
-	biases  []nnmath.Matrix[float64]
+	schema           NNSchema
+	layerActivation  nnmath.ActivationFunction
+	resultActivation nnmath.ActivationFunction
+	weights          []nnmath.Matrix[float64]
+	biases           []nnmath.Matrix[float64]
 }
 
-func NewNN(schema NNSchema, method InitMethod) *NN {
+func NewNN(schema NNSchema, method InitMethod, layerActivation nnmath.ActivationFunction, resultActivation nnmath.ActivationFunction) *NN {
 
 	weights := make([]nnmath.Matrix[float64], 0, len(schema)-1)
 	biases := make([]nnmath.Matrix[float64], 0, len(schema)-1)
@@ -45,10 +54,56 @@ func NewNN(schema NNSchema, method InitMethod) *NN {
 	}
 
 	return &NN{
-		schema:  schema,
-		weights: weights,
-		biases:  biases,
+		schema:           schema,
+		layerActivation:  layerActivation,
+		resultActivation: resultActivation,
+		weights:          weights,
+		biases:           biases,
 	}
+}
+
+func (nn *NN) ForwardPass(a_1 nnmath.Matrix[float64], method InferenceMethod) (*nnmath.Matrix[float64], error) {
+	if a_1.M != nn.schema[0] || a_1.N != 1 {
+		return nil, errors.New("input doesn't match the network schema")
+	}
+
+	var currentActivations *nnmath.Matrix[float64] = &a_1
+	var err error
+
+	if method == VERBOSE {
+		fmt.Println(currentActivations)
+	}
+
+	for i := 0; i < len(nn.schema)-1; i++ {
+		// activations * weights
+		currentActivations, err = currentActivations.Mul(&nn.weights[i])
+		if err != nil {
+			return nil, err
+		}
+
+		// activation + biases
+		currentActivations, err = currentActivations.Add(&nn.biases[i])
+		if err != nil {
+			return nil, err
+		}
+
+		// apply activation function
+		if i < len(nn.schema)-2 {
+			currentActivations.ApplyActivationFunction(nn.layerActivation)
+		} else {
+			currentActivations.ApplyActivationFunction(nn.resultActivation)
+		}
+
+		if method == VERBOSE {
+			fmt.Println(currentActivations)
+		}
+	}
+
+	if method == SILENT {
+		fmt.Println(currentActivations)
+	}
+
+	return currentActivations, nil
 }
 
 func (nn *NN) String() string {
@@ -63,24 +118,15 @@ func (nn *NN) String() string {
 	for i := 0; i < len(nn.schema)-1; i++ {
 		out += fmt.Sprintf("Weights (Layer %d -> Layer %d):\n", i+1, i+2)
 		w := nn.weights[i]
-		for row := uint16(0); row < w.M; row++ {
-			out += "[ "
-			for col := uint16(0); col < w.N; col++ {
-				val, _ := w.Get(row, col)
-				out += fmt.Sprintf("%8.4f ", val)
-			}
-			out += "]\n"
-		}
-		out += "\n"
+		out += w.String() + "\n"
 
 		out += fmt.Sprintf("Biases (Layer %d):\n", i+2)
 		b := nn.biases[i]
-		for row := uint16(0); row < b.M; row++ {
-			val, _ := b.Get(row, 0)
-			out += fmt.Sprintf("[ %8.4f ]\n", val)
-		}
-		out += "\n"
+		out += b.String() + "\n"
 	}
+
+	out += fmt.Sprintf("Layer Activation: %v\n", nn.layerActivation)
+	out += fmt.Sprintf("Result Activation: %v\n", nn.resultActivation)
 
 	return out
 }

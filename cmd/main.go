@@ -4,9 +4,18 @@ import (
 	"fmt"
 
 	"nn"
+	"nn/nnmath"
 )
 
 func main() {
-	n := nn.NewNN([]uint16{10, 10, 10}, nn.RANDOM)
-	fmt.Println(n)
+	schema := nn.NNSchema{2, 3, 1}
+
+	net := nn.NewNN(
+		schema,
+		nn.RANDOM,
+		nnmath.ReLU,
+		nnmath.Sigmoid,
+	)
+
+	fmt.Println(net)
 }

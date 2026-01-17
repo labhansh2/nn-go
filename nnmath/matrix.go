@@ -2,6 +2,8 @@ package nnmath
 
 import (
 	"errors"
+	"fmt"
+	"strings"
 )
 
 type Number interface {
@@ -36,7 +38,8 @@ func (mtx *Matrix[T]) Set(i, j uint16, val T) error {
 
 func (mtx *Matrix[T]) Get(i, j uint16) (T, error) {
 	if i >= mtx.M || j >= mtx.N {
-		return 0, errors.New("matrix operation out of bound")
+		var zero T
+		return zero, errors.New("matrix operation out of bound")
 	}
 
 	return mtx.values[i][j], nil
@@ -71,11 +74,36 @@ func (m1 *Matrix[T]) Mul(m2 *Matrix[T]) (*Matrix[T], error) {
 		for j := range m2.N {
 			var sum T
 			for k := range m1.N {
-				sum += m1.values[i][k] * m2.values[j][k]
+				sum += m1.values[i][k] * m2.values[k][j]
 			}
 			res.values[i][j] = sum
 		}
 	}
 
 	return res, nil
+}
+
+func (mtx *Matrix[T]) ApplyActivationFunction(function ActivationFunction) {
+	for i := uint16(0); i < mtx.M; i++ {
+		for j := uint16(0); j < mtx.N; j++ {
+			curr := mtx.values[i][j]
+			mtx.values[i][j] = T(ApplyActivationToValue(function, float64(curr)))
+		}
+	}
+}
+
+func (mtx *Matrix[T]) String() string {
+	var sb strings.Builder
+	sb.WriteString(fmt.Sprintf("Matrix[%d x %d]:\n", mtx.M, mtx.N))
+	for i := uint16(0); i < mtx.M; i++ {
+		sb.WriteString("[")
+		for j := uint16(0); j < mtx.N; j++ {
+			if j > 0 {
+				sb.WriteString(" ")
+			}
+			sb.WriteString(fmt.Sprintf("%v", mtx.values[i][j]))
+		}
+		sb.WriteString("]\n")
+	}
+	return sb.String()
 }
