@@ -25,10 +25,10 @@ func F_ReLU(x float64) float64 {
 }
 
 func ApplyActivationToValue(function ActivationFunction, value float64) float64 {
-	switch function{
+	switch function {
 	case Sigmoid:
 		return F_Sigmoid(value)
-	case ReLU: 
+	case ReLU:
 		return F_ReLU(value)
 	case Linear:
 		return value
@@ -38,4 +38,15 @@ func ApplyActivationToValue(function ActivationFunction, value float64) float64 
 	}
 }
 
-
+func (af ActivationFunction) String() string {
+	switch af {
+	case Sigmoid:
+		return "Sigmoid"
+	case ReLU:
+		return "ReLU"
+	case Linear:
+		return "Linear"
+	default:
+		return "Unknown"
+	}
+}

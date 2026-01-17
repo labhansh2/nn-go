@@ -37,7 +37,7 @@ func NewNN(schema NNSchema, method InitMethod, layerActivation nnmath.Activation
 	biases := make([]nnmath.Matrix[float64], 0, len(schema)-1)
 
 	for i := 0; i < len(schema)-1; i++ {
-		w := nnmath.NewMatrix[float64](schema[i], schema[i+1])
+		w := nnmath.NewMatrix[float64](schema[i+1], schema[i])
 		b := nnmath.NewMatrix[float64](schema[i+1], 1)
 
 		if method == RANDOM {
@@ -76,13 +76,13 @@ func (nn *NN) ForwardPass(a_1 nnmath.Matrix[float64], method InferenceMethod) (*
 
 	for i := 0; i < len(nn.schema)-1; i++ {
 		// activations * weights
-		currentActivations, err = currentActivations.Mul(&nn.weights[i])
+		currentActivations, err = nn.weights[i].Mul(currentActivations)
 		if err != nil {
 			return nil, err
 		}
 
 		// activation + biases
-		currentActivations, err = currentActivations.Add(&nn.biases[i])
+		currentActivations, err = nn.biases[i].Add(currentActivations)
 		if err != nil {
 			return nil, err
 		}

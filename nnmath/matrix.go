@@ -47,7 +47,7 @@ func (mtx *Matrix[T]) Get(i, j uint16) (T, error) {
 
 func (m1 *Matrix[T]) Add(m2 *Matrix[T]) (*Matrix[T], error) {
 	if m1.M != m2.M || m1.N != m2.N {
-		return nil, errors.New("matrix operation invalid")
+		return nil, errors.New("matrix operation invalid: mtx.Add")
 	}
 
 	res := NewMatrix[T](m1.M, m1.N)
@@ -65,7 +65,9 @@ func (m1 *Matrix[T]) Add(m2 *Matrix[T]) (*Matrix[T], error) {
 func (m1 *Matrix[T]) Mul(m2 *Matrix[T]) (*Matrix[T], error) {
 
 	if m1.N != m2.M {
-		return nil, errors.New("matrix operation invalid")
+		fmt.Printf("m1.N: %d\n", m1.N)
+		fmt.Printf("m2.M: %d\n", m2.M)
+		return nil, errors.New("matrix operation invalid: mtx.Mul")
 	}
 
 	res := NewMatrix[T](m1.M, m2.N)
