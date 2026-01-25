@@ -3,6 +3,7 @@ package nn
 import (
 	"errors"
 	"fmt"
+
 	"math/rand"
 
 	"nn/nnmath"
@@ -21,6 +22,8 @@ const (
 const (
 	SILENT InferenceMethod = iota
 	VERBOSE
+	SUPER_VERBOSE
+	ULTRA_VERBOSE
 )
 
 type NN struct {
@@ -62,71 +65,103 @@ func NewNN(schema NNSchema, method InitMethod, layerActivation nnmath.Activation
 	}
 }
 
-func (nn *NN) ForwardPass(a_1 nnmath.Matrix[float64], method InferenceMethod) (*nnmath.Matrix[float64], error) {
-	if a_1.M != nn.schema[0] || a_1.N != 1 {
+// todo : load nn from a file
+// func LoadNN(path string) (*NN, error) {}
+
+// todo : save nn to a file
+// func (net *NN) SaveNet(path string) error {}
+
+func (net *NN) ForwardPass(a_1 nnmath.Matrix[float64], method InferenceMethod) ([]*nnmath.Matrix[float64], error) {
+	if a_1.M != net.schema[0] || a_1.N != 1 {
 		return nil, errors.New("input doesn't match the network schema")
 	}
 
-	var currentActivations *nnmath.Matrix[float64] = &a_1
+	// Collect and return activations at each layer, including input.
+	activations := make([]*nnmath.Matrix[float64], 0, len(net.schema))
 	var err error
 
-	if method == VERBOSE {
-		fmt.Println(currentActivations)
-	}
+	// Store a copy of the input activations.
+	currentActivations := &a_1
+	activations = append(activations, currentActivations)
 
-	for i := 0; i < len(nn.schema)-1; i++ {
-		// activations * weights
-		currentActivations, err = nn.weights[i].Mul(currentActivations)
+	for i := 0; i < len(net.schema)-1; i++ {
+		currentActivations, err = net.weights[i].Mul(currentActivations)
 		if err != nil {
 			return nil, err
 		}
 
-		// activation + biases
-		currentActivations, err = nn.biases[i].Add(currentActivations)
+		currentActivations, err = net.biases[i].Add(currentActivations)
 		if err != nil {
 			return nil, err
 		}
 
-		// apply activation function
-		if i < len(nn.schema)-2 {
-			currentActivations.ApplyActivationFunction(nn.layerActivation)
+		if i < len(net.schema)-2 {
+			currentActivations.ApplyActivationFunction(net.layerActivation)
 		} else {
-			currentActivations.ApplyActivationFunction(nn.resultActivation)
+			currentActivations.ApplyActivationFunction(net.resultActivation)
 		}
 
-		if method == VERBOSE {
-			fmt.Println(currentActivations)
+		activations = append(activations, currentActivations)
+
+		switch method {
+		case 1:
+			fmt.Printf("A_%d: %v\n", i+1, currentActivations)
+		case 2: // SUPER_VERBOSE
+			fmt.Printf("A_%d: %+v\n", i+1, currentActivations)
+		case 3: // ULTRA_VERBOSE
+			fmt.Printf("A_%d: %#v\n", i+1, currentActivations)
 		}
 	}
 
-	if method == SILENT {
-		fmt.Println(currentActivations)
-	}
-
-	return currentActivations, nil
+	return activations, nil
 }
 
-func (nn *NN) String() string {
-	out := ""
+// Format implements fmt.Formatter for NN.
+//
+// Supported verbs:
+//   - %s:  Form a - type info only: NN[3 4 2] [LayerAct: ReLU, ResultAct: Sigmoid]
+//   - %v:  Form b - info + matrices in truncated form
+//   - %+v: Form c - info + matrices in full formatted form
+//   - %#v: Form d - info + matrices in raw form
+func (net *NN) Format(f fmt.State, verb rune) {
+	typeInfo := fmt.Sprintf("NN%v [LayerAct: %s, ResultAct: %s]",
+		[]uint16(net.schema), net.layerActivation, net.resultActivation)
 
-	out += fmt.Sprintf("Layer 1 (%d):\n", nn.schema[0])
-	for i := uint16(0); i < nn.schema[0]; i++ {
-		out += fmt.Sprintf("[ x%d ]\n", i+1)
+	switch verb {
+	case 's':
+		fmt.Fprint(f, typeInfo)
+	case 'v':
+		if f.Flag('#') {
+			net.writeHeader(f)
+			net.writeMatrices(f, "%#v")
+		} else if f.Flag('+') {
+			net.writeHeader(f)
+			net.writeMatrices(f, "%+v")
+		} else {
+			net.writeHeader(f)
+			net.writeMatrices(f, "%v")
+		}
+	default:
+		fmt.Fprint(f, typeInfo)
 	}
-	out += "\n"
+}
 
-	for i := 0; i < len(nn.schema)-1; i++ {
-		out += fmt.Sprintf("Weights (Layer %d -> Layer %d):\n", i+1, i+2)
-		w := nn.weights[i]
-		out += w.String() + "\n"
+func (net *NN) writeHeader(f fmt.State) {
+	fmt.Fprintf(f, "Schema: %v\n", []uint16(net.schema))
+	fmt.Fprintf(f, "Layer Activation: %s\n", net.layerActivation)
+	fmt.Fprintf(f, "Result Activation: %s\n", net.resultActivation)
+}
 
-		out += fmt.Sprintf("Biases (Layer %d):\n", i+2)
-		b := nn.biases[i]
-		out += b.String() + "\n"
+func (net *NN) writeMatrices(f fmt.State, matrixFormat string) {
+	for i := 0; i < len(net.schema)-1; i++ {
+		fmt.Fprintf(f, "\nW_%d_%d: ", i+1, i+2)
+		fmt.Fprintf(f, matrixFormat, &net.weights[i])
+
+		fmt.Fprintf(f, "\nB_%d: ", i+2)
+		fmt.Fprintf(f, matrixFormat, &net.biases[i])
 	}
+}
 
-	out += fmt.Sprintf("Layer Activation: %v\n", nn.layerActivation)
-	out += fmt.Sprintf("Result Activation: %v\n", nn.resultActivation)
-
-	return out
+func (net *NN) String() string {
+	return fmt.Sprintf("%s", net)
 }

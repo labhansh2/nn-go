@@ -3,7 +3,6 @@ package nnmath
 import (
 	"errors"
 	"fmt"
-	"strings"
 )
 
 type Number interface {
@@ -65,8 +64,6 @@ func (m1 *Matrix[T]) Add(m2 *Matrix[T]) (*Matrix[T], error) {
 func (m1 *Matrix[T]) Mul(m2 *Matrix[T]) (*Matrix[T], error) {
 
 	if m1.N != m2.M {
-		fmt.Printf("m1.N: %d\n", m1.N)
-		fmt.Printf("m2.M: %d\n", m2.M)
 		return nil, errors.New("matrix operation invalid: mtx.Mul")
 	}
 
@@ -94,18 +91,108 @@ func (mtx *Matrix[T]) ApplyActivationFunction(function ActivationFunction) {
 	}
 }
 
-func (mtx *Matrix[T]) String() string {
-	var sb strings.Builder
-	sb.WriteString(fmt.Sprintf("Matrix[%d x %d]:\n", mtx.M, mtx.N))
+// Format implements fmt.Formatter for Matrix.
+//
+// Supported verbs:
+//   - %s:  Form a - type info only, e.g. "Matrix[5 x 5]float64"
+//   - %v:  Form b - type info + truncated shape view with real numbers
+//   - %+v: Form c - type info + full matrix, formatted nicely (2 decimals, borders)
+//   - %#v: Form d - type info + raw full matrix (simple output)
+func (mtx *Matrix[T]) Format(f fmt.State, verb rune) {
+	typeInfo := fmt.Sprintf("Matrix[%d x %d]%T", mtx.M, mtx.N, mtx.values[0][0])
+
+	switch verb {
+	case 's':
+		fmt.Fprint(f, typeInfo)
+	case 'v':
+		if f.Flag('#') {
+			fmt.Fprintln(f, typeInfo)
+			mtx.writeRawRows(f)
+		} else if f.Flag('+') {
+			fmt.Fprintln(f, typeInfo)
+			mtx.writeFormattedRows(f)
+		} else {
+			fmt.Fprintln(f, typeInfo)
+			mtx.writeTruncatedRows(f)
+		}
+	default:
+		fmt.Fprint(f, typeInfo)
+	}
+}
+
+const truncateThreshold = 6
+
+func (mtx *Matrix[T]) writeTruncatedRows(f fmt.State) {
+	truncateRows := mtx.M > truncateThreshold
+	truncateCols := mtx.N > truncateThreshold
+
+	var rowsToShow []uint16
+	if truncateRows {
+		rowsToShow = []uint16{0, 1, 2}
+		rowsToShow = append(rowsToShow, mtx.M-2, mtx.M-1)
+	} else {
+		for i := uint16(0); i < mtx.M; i++ {
+			rowsToShow = append(rowsToShow, i)
+		}
+	}
+
+	var colsToShow []uint16
+	if truncateCols {
+		colsToShow = []uint16{0, 1, 2}
+		colsToShow = append(colsToShow, mtx.N-2, mtx.N-1)
+	} else {
+		for j := uint16(0); j < mtx.N; j++ {
+			colsToShow = append(colsToShow, j)
+		}
+	}
+
+	for idx, i := range rowsToShow {
+		if truncateRows && idx == 3 {
+			fmt.Fprint(f, "  ⋮")
+			for range colsToShow[1:] {
+				if truncateCols {
+					fmt.Fprint(f, "       ⋮")
+				} else {
+					fmt.Fprint(f, "    ⋮")
+				}
+			}
+			fmt.Fprintln(f)
+		}
+
+		fmt.Fprint(f, "│")
+		for jdx, j := range colsToShow {
+			if truncateCols && jdx == 3 {
+				fmt.Fprint(f, "   ···")
+			}
+			fmt.Fprintf(f, " %6.2f", float64(mtx.values[i][j]))
+		}
+		fmt.Fprintln(f, " │")
+	}
+}
+
+func (mtx *Matrix[T]) writeFormattedRows(f fmt.State) {
 	for i := uint16(0); i < mtx.M; i++ {
-		sb.WriteString("[")
+		fmt.Fprint(f, "│")
+		for j := uint16(0); j < mtx.N; j++ {
+			fmt.Fprintf(f, " %6.2f", float64(mtx.values[i][j]))
+		}
+		fmt.Fprintln(f, " │")
+	}
+}
+
+func (mtx *Matrix[T]) writeRawRows(f fmt.State) {
+	for i := uint16(0); i < mtx.M; i++ {
+		fmt.Fprint(f, "[")
 		for j := uint16(0); j < mtx.N; j++ {
 			if j > 0 {
-				sb.WriteString(" ")
+				fmt.Fprint(f, " ")
 			}
-			sb.WriteString(fmt.Sprintf("%v", mtx.values[i][j]))
+			fmt.Fprintf(f, "%v", mtx.values[i][j])
 		}
-		sb.WriteString("]\n")
+		fmt.Fprintln(f, "]")
 	}
-	return sb.String()
+}
+
+func (mtx *Matrix[T]) String() string {
+	return fmt.Sprintf("%s", mtx)
 }
