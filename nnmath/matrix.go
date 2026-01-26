@@ -148,13 +148,12 @@ func (mtx *Matrix[T]) writeTruncatedRows(f fmt.State) {
 
 	for idx, i := range rowsToShow {
 		if truncateRows && idx == 3 {
-			fmt.Fprint(f, "  ⋮")
-			for range colsToShow[1:] {
-				if truncateCols {
-					fmt.Fprint(f, "       ⋮")
-				} else {
-					fmt.Fprint(f, "    ⋮")
+			fmt.Fprint(f, " ")
+			for jdx := range colsToShow {
+				if truncateCols && jdx == 3 {
+					fmt.Fprint(f, "   ···")
 				}
+				fmt.Fprint(f, "      ⋮")
 			}
 			fmt.Fprintln(f)
 		}
