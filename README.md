@@ -7,6 +7,8 @@ a neural net written from scratch
 - [x] print formatting
     - [x] fix matrix formatting for part b
 - [ ] net
+    - [ ] more initialization methods
+        - [ ] xavier
     - [x] forward pass
     - [ ] net encoding
         - [ ] saver 

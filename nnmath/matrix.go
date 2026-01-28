@@ -3,6 +3,7 @@ package nnmath
 import (
 	"errors"
 	"fmt"
+	"math"
 )
 
 type Number interface {
@@ -60,6 +61,23 @@ func (m1 *Matrix[T]) Add(m2 *Matrix[T]) (*Matrix[T], error) {
 	return res, nil
 }
 
+func (m1 *Matrix[T]) Sub(m2 *Matrix[T]) (*Matrix[T], error) {
+	if m1.M != m2.M || m1.N != m2.N {
+		return nil, errors.New("matrix operation invalid: mtx.Add")
+	}
+
+	res := NewMatrix[T](m1.M, m1.N)
+
+	for i := range m1.M {
+		for j := range m1.N {
+			res.values[i][j] = m1.values[i][j] - m2.values[i][j]
+		}
+	}
+
+	return res, nil
+}
+
+
 // make this better later
 func (m1 *Matrix[T]) Mul(m2 *Matrix[T]) (*Matrix[T], error) {
 
@@ -80,6 +98,28 @@ func (m1 *Matrix[T]) Mul(m2 *Matrix[T]) (*Matrix[T], error) {
 	}
 
 	return res, nil
+}
+
+func (mtx *Matrix[T]) Sum() T {
+
+	var res T
+
+	for i := range mtx.M {
+		for j := range mtx.N {
+			res += mtx.values[i][j]
+		}
+	}
+
+	return res
+}
+
+func (mtx *Matrix[T]) Pow(exp T) {
+	for i := range mtx.M {
+		for j := range mtx.N {
+			v := mtx.values[i][j]
+			mtx.values[i][j] = T(math.Pow(float64(v), float64(exp)))
+		}
+	}
 }
 
 func (mtx *Matrix[T]) ApplyActivationFunction(function ActivationFunction) {
