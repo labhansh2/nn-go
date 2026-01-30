@@ -4,22 +4,66 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"math/rand"
 )
 
 type Number interface {
 	~int | ~int64 | ~float64
 }
 
+type MatrixInitialization int
+
+const (
+	MTX_ZERO MatrixInitialization = iota
+	MTX_RANDOM
+	MTX_IDENTITY
+)
+
 type Matrix[T Number] struct {
 	M, N   uint16
 	values [][]T
 }
 
-func NewMatrix[T Number](m, n uint16) *Matrix[T] {
+func NewMatrix[T Number](m, n uint16, initMethod MatrixInitialization) *Matrix[T] {
+	if initMethod == MTX_IDENTITY && m != n {
+		panic("Matrix initialization method IDENTITY requires a square matrix: m == n")
+	}
 
 	vals := make([][]T, m)
-	for i := range m {
+	for i := uint16(0); i < m; i++ {
 		vals[i] = make([]T, n)
+		for j := uint16(0); j < n; j++ {
+			switch initMethod {
+			case MTX_ZERO:
+				// do nothing, already zero-valued
+			case MTX_RANDOM:
+				var v T
+				switch any(v).(type) {
+				case float64:
+					vals[i][j] = T(-1.0 + (1.0-(-1.0))*rand.Float64())
+				case int:
+					vals[i][j] = T(-100 + rand.Intn(201)) // 201 = (100-(-100)+1)
+				case int64:
+					vals[i][j] = T(int64(-100) + rand.Int63n(int64(201)))
+				default:
+					panic("MTX_RANDOM only supports float64, int, int64")
+				}
+			case MTX_IDENTITY:
+				if i == j {
+					var v T
+					switch any(v).(type) {
+					case float64:
+						vals[i][j] = T(1.0)
+					case int:
+						vals[i][j] = T(1)
+					case int64:
+						vals[i][j] = T(int64(1))
+					default:
+						panic("MTX_IDENTITY only supports float64, int, int64")
+					}
+				}
+			}
+		}
 	}
 
 	return &Matrix[T]{
@@ -50,7 +94,7 @@ func (m1 *Matrix[T]) Add(m2 *Matrix[T]) (*Matrix[T], error) {
 		return nil, errors.New("matrix operation invalid: mtx.Add")
 	}
 
-	res := NewMatrix[T](m1.M, m1.N)
+	res := NewMatrix[T](m1.M, m1.N, MTX_ZERO)
 
 	for i := range m1.M {
 		for j := range m1.N {
@@ -66,7 +110,7 @@ func (m1 *Matrix[T]) Sub(m2 *Matrix[T]) (*Matrix[T], error) {
 		return nil, errors.New("matrix operation invalid: mtx.Add")
 	}
 
-	res := NewMatrix[T](m1.M, m1.N)
+	res := NewMatrix[T](m1.M, m1.N, MTX_ZERO)
 
 	for i := range m1.M {
 		for j := range m1.N {
@@ -77,7 +121,6 @@ func (m1 *Matrix[T]) Sub(m2 *Matrix[T]) (*Matrix[T], error) {
 	return res, nil
 }
 
-
 // make this better later
 func (m1 *Matrix[T]) Mul(m2 *Matrix[T]) (*Matrix[T], error) {
 
@@ -85,7 +128,7 @@ func (m1 *Matrix[T]) Mul(m2 *Matrix[T]) (*Matrix[T], error) {
 		return nil, errors.New("matrix operation invalid: mtx.Mul")
 	}
 
-	res := NewMatrix[T](m1.M, m2.N)
+	res := NewMatrix[T](m1.M, m2.N, MTX_ZERO)
 
 	for i := range m1.M {
 		for j := range m2.N {

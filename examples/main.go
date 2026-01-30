@@ -2,32 +2,34 @@ package main
 
 import (
 	"fmt"
-	"math/rand"
 
-	// "nn"
+	"nn"
 	"nn/nnmath"
 )
 
 func main() {
-	mtx := nnmath.NewMatrix[float64](8, 2)
-	for i := range 10 {
-		mtx.Set(uint16(i), 0, rand.Float64())
-	}
+	mtx := nnmath.NewMatrix[float64](10, 1, nnmath.MTX_RANDOM)
+	fmt.Printf("%+v\n", mtx);
 
-	fmt.Println(mtx)
+	mtx2 := nnmath.NewMatrix[float64](10, 1, nnmath.MTX_RANDOM)
+	mtx2.Set(0, 0, 1)
 
-	// schema := nn.NNSchema{10, 20, 10}
-	// net := nn.NewNN(schema, nn.RANDOM, nnmath.ReLU, nnmath.Sigmoid)
+	schema := nn.NNSchema{10, 20, 10}
+	net := nn.NewNN(schema, nn.RANDOM, nnmath.ReLU, nnmath.Sigmoid)
 
-	// fmt.Printf("%v\n", net)
+	fmt.Printf("%v\n", net)
 
-	// s, e := net.ForwardPass(*mtx, nn.SUPER_VERBOSE)
+	// s, e := net.ForwardPass(*mtx, nn.SILENT)
 
-	// if e != nil {
-	// 	fmt.Println(e)
-	// } else {
-	// 	fmt.Println("Final Activation:")
-	// 	fmt.Println(s[len(s)-1])
-	// }
+	// // if e != nil {
+	// // 	fmt.Println(e)
+	// // } else {
+	// // 	fmt.Println("Final Activation:")
+	// // 	fmt.Println(s[len(s)-1])
+	// // }
+
+	net.SingleBackPropRun(*mtx, *mtx2)
+
+	
 
 }

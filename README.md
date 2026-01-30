@@ -8,7 +8,12 @@ a neural net written from scratch
     - [x] fix matrix formatting for part b
 - [ ] net
     - [ ] more initialization methods
+        - [ ] constant
+        - [ ] random normal (gaussian)
+        - [ ] he
         - [ ] xavier
+        - [ ] lecun
+        - [ ] orthogonal
     - [x] forward pass
     - [ ] net encoding
         - [ ] saver 

@@ -4,8 +4,6 @@ import (
 	"errors"
 	"fmt"
 
-	"math/rand"
-
 	"nn/nnmath"
 )
 
@@ -13,6 +11,7 @@ type NNSchema []uint16
 type InitMethod int
 type InferenceMethod int
 
+// todo: implement more init methods
 const (
 	ZERO InitMethod = iota
 	RANDOM
@@ -40,16 +39,21 @@ func NewNN(schema NNSchema, method InitMethod, layerActivation nnmath.Activation
 	biases := make([]nnmath.Matrix[float64], 0, len(schema)-1)
 
 	for i := 0; i < len(schema)-1; i++ {
-		w := nnmath.NewMatrix[float64](schema[i+1], schema[i])
-		b := nnmath.NewMatrix[float64](schema[i+1], 1)
 
-		if method == RANDOM {
-			for k := uint16(0); k < w.M; k++ {
-				b.Set(k, 0, rand.Float64()*2-1)
-				for l := uint16(0); l < w.N; l++ {
-					w.Set(k, l, rand.Float64()*2-1)
-				}
-			}
+		var w *nnmath.Matrix[float64]
+		var b *nnmath.Matrix[float64]
+
+		switch method {
+		case ZERO:
+
+			w = nnmath.NewMatrix[float64](schema[i+1], schema[i], nnmath.MTX_RANDOM)
+			b = nnmath.NewMatrix[float64](schema[i+1], 1, nnmath.MTX_RANDOM)
+
+		case RANDOM:
+
+			w = nnmath.NewMatrix[float64](schema[i+1], schema[i], nnmath.MTX_RANDOM)
+			b = nnmath.NewMatrix[float64](schema[i+1], 1, nnmath.MTX_RANDOM)
+
 		}
 
 		weights = append(weights, *w)
@@ -114,6 +118,35 @@ func (net *NN) ForwardPass(a_1 nnmath.Matrix[float64], method InferenceMethod) (
 	}
 
 	return activations, nil
+}
+
+func (net *NN) train(data []nnmath.Matrix[float64]) {}
+
+func (net *NN) SingleBackPropRun(input nnmath.Matrix[float64], desired nnmath.Matrix[float64]) error {
+
+	activations, err := net.ForwardPass(input, SILENT)
+	cost := net.calculateCost(*activations[len(activations)-1], desired)
+
+	if err != nil {
+		return err
+	}
+
+	// use chain rule
+
+	fmt.Println(cost)
+
+	return nil
+}
+
+func (net *NN) calculateCost(output nnmath.Matrix[float64], desired nnmath.Matrix[float64]) float64 {
+
+	output.Pow(2)
+	desired.Pow(2)
+
+	sq_diffs, _ := desired.Sub(&output)
+
+	return sq_diffs.Sum() / float64(sq_diffs.M)
+
 }
 
 // Format implements fmt.Formatter for NN.
