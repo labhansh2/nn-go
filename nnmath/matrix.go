@@ -27,7 +27,7 @@ type Matrix[T Number] struct {
 func NewMatrix[T Number](m, n uint16, initMethod MatrixInitialization) *Matrix[T] {
 	if initMethod == MTX_IDENTITY && m != n {
 		panic("Matrix initialization method IDENTITY requires a square matrix: m == n")
-	}
+	} 
 
 	vals := make([][]T, m)
 	for i := uint16(0); i < m; i++ {
@@ -181,6 +181,7 @@ func (mtx *Matrix[T]) ApplyActivationFunction(function ActivationFunction) {
 //   - %v:  Form b - type info + truncated shape view with real numbers
 //   - %+v: Form c - type info + full matrix, formatted nicely (2 decimals, borders)
 //   - %#v: Form d - type info + raw full matrix (simple output)
+//   - %e:  Encoded - pure data rows, space-separated values, no brackets/labels
 func (mtx *Matrix[T]) Format(f fmt.State, verb rune) {
 	typeInfo := fmt.Sprintf("Matrix[%d x %d]%T", mtx.M, mtx.N, mtx.values[0][0])
 
@@ -198,6 +199,8 @@ func (mtx *Matrix[T]) Format(f fmt.State, verb rune) {
 			fmt.Fprintln(f, typeInfo)
 			mtx.writeTruncatedRows(f)
 		}
+	case 'e':
+		mtx.writeEncodedRows(f)
 	default:
 		fmt.Fprint(f, typeInfo)
 	}
@@ -272,6 +275,18 @@ func (mtx *Matrix[T]) writeRawRows(f fmt.State) {
 			fmt.Fprintf(f, "%v", mtx.values[i][j])
 		}
 		fmt.Fprintln(f, "]")
+	}
+}
+
+func (mtx *Matrix[T]) writeEncodedRows(f fmt.State) {
+	for i := uint16(0); i < mtx.M; i++ {
+		for j := uint16(0); j < mtx.N; j++ {
+			if j > 0 {
+				fmt.Fprint(f, " ")
+			}
+			fmt.Fprintf(f, "%v", mtx.values[i][j])
+		}
+		fmt.Fprintln(f)
 	}
 }
 

@@ -8,28 +8,25 @@ import (
 )
 
 func main() {
-	mtx := nnmath.NewMatrix[float64](10, 1, nnmath.MTX_RANDOM)
-	fmt.Printf("%+v\n", mtx);
+	// schema := nn.NNSchema{3, 5, 3}
+	// net := nn.NewNN(schema, nn.NN_RANDOM, nnmath.ReLU, nnmath.Sigmoid)
 
-	mtx2 := nnmath.NewMatrix[float64](10, 1, nnmath.MTX_RANDOM)
-	mtx2.Set(0, 0, 1)
+	net, _ := nn.LoadNN("model1-test.nn")
 
-	schema := nn.NNSchema{10, 20, 10}
-	net := nn.NewNN(schema, nn.RANDOM, nnmath.ReLU, nnmath.Sigmoid)
+	input_mtx := nnmath.NewMatrix[float64](3, 1, nnmath.MTX_ZERO)
+	input_mtx.Set(0, 0, 0.11)
+	input_mtx.Set(0, 1, 0.78)
+	input_mtx.Set(0, 2, 0.00001)
+	output_mtx := nnmath.NewMatrix[float64](3, 1, nnmath.MTX_ZERO)
 
-	fmt.Printf("%v\n", net)
+	output_mtx.Set(0, 1, 1)
 
-	// s, e := net.ForwardPass(*mtx, nn.SILENT)
+	net.SingleBackPropRun(*input_mtx, *output_mtx)
 
-	// // if e != nil {
-	// // 	fmt.Println(e)
-	// // } else {
-	// // 	fmt.Println("Final Activation:")
-	// // 	fmt.Println(s[len(s)-1])
-	// // }
+	fmt.Printf("%+v\n", net)
 
-	net.SingleBackPropRun(*mtx, *mtx2)
+	// net.SaveNN("model1-test.nn")
+
 
 	
-
 }

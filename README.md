@@ -7,6 +7,7 @@ a neural net written from scratch
 - [x] print formatting
     - [x] fix matrix formatting for part b
 - [ ] net
+    - [ ] make biases optional
     - [ ] more initialization methods
         - [ ] constant
         - [ ] random normal (gaussian)
@@ -15,9 +16,9 @@ a neural net written from scratch
         - [ ] lecun
         - [ ] orthogonal
     - [x] forward pass
-    - [ ] net encoding
-        - [ ] saver 
-        - [ ] loader
+    - [x] net encoding
+        - [x] saver 
+        - [x] loader
     - [ ] backpropogation
 - [ ] net examples
     - [ ] digit ocr
