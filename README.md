@@ -7,8 +7,11 @@ a neural net written from scratch
 - [x] print formatting
     - [x] fix matrix formatting for part b
 - [ ] net
-    - [ ] make biases optional
+    - [ ] make biases optional (maybe not)
+        - [ ] will have to change the whole formatters and all the other schema related thing so f this
     - [ ] more initialization methods
+        - [x] random
+        - [x] zero
         - [ ] constant
         - [ ] random normal (gaussian)
         - [ ] he
